@@ -10,6 +10,18 @@ const manager = require('./botManager');
 
 const router = express.Router();
 
+// Controllo in tempo reale (usato dal form login): dice se un numero e' gia' registrato.
+// Non espone altro che un booleano; ha un suo limite di tentativi separato da quello
+// di login/registrazione, per non far auto-bloccare chi ricontrolla piu' numeri.
+router.get('/api/check-number', (req, res) => {
+  const ip = req.ip;
+  if (session.tooManyChecks(ip)) return res.json({ ok: false, error: 'troppi' });
+  const n = accounts.normNumber(req.query.number);
+  if (!n) return res.json({ ok: true, valid: false });
+  session.checkAttempt(ip);
+  res.json({ ok: true, valid: true, exists: !!accounts.accounts[n] });
+});
+
 function openSession(req, res, n, remember) {
   accounts.ensureOwner(n);
   const durationMs = remember ? session.SESSION_REMEMBER_MS : session.SESSION_SHORT_MS;
