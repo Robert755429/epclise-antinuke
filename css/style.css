@@ -32,6 +32,9 @@ input[type="tel"],input[type="password"],input[type="text"]{width:100%;font:inhe
 .chk-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--neon);margin:0;cursor:pointer;flex-shrink:0}
 .chk-row a{color:var(--neon);text-decoration:underline}
 .msg{color:var(--red);margin:0 0 12px;font-size:14px}
+.msg-warn{color:var(--amber)}
+.msg-ok{color:var(--neon)}
+.b-suggested{box-shadow:0 0 0 2px #fff, 0 0 10px 2px currentColor}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
 .owner{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .owner:last-child{border-bottom:0}
