@@ -40,9 +40,7 @@ function scheduleStart() {
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState(paths.SESSION_DIR);
-  if (!state.creds || !state.creds.registered) {
-    pairingRequested = false;
-  }
+  let pairingRequested = false; // dichiarata subito: prima veniva usata prima della sua inizializzazione
   const opts = {
     auth: state,
     logger: pino({ level: 'silent' }),
@@ -61,7 +59,6 @@ async function start() {
 
   const s = makeWASocket(opts);
   ctx.sock = s;
-  let pairingRequested = false;
 
   s.ev.on('creds.update', saveCreds);
 
