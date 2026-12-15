@@ -11,8 +11,10 @@ const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+const path = require('path');
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(express.json({ limit: '10kb' }));
+app.use('/css', express.static(path.join(__dirname, 'css')));
 
 // Per UptimeRobot / health check di Render
 app.get('/ping', (req, res) => res.type('text/plain').send('pong'));
