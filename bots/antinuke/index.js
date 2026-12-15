@@ -29,6 +29,15 @@ function errText(e) {
   return e && e.message ? e.message : String(e);
 }
 
+// Stato del pairing code a livello di modulo (NON dentro start()): deve sopravvivere
+// alle riconnessioni. Dopo la richiesta, Baileys chiude la connessione (codice 428) e va
+// riconnessa SENZA richiedere un codice nuovo, altrimenti si invalida quello appena mostrato
+// e non si fa in tempo a inserirlo su WhatsApp. Se il codice scade senza essere usato,
+// dopo PAIRING_RETRY_MS si sblocca per permettere una nuova richiesta.
+const PAIRING_RETRY_MS = 60000;
+let pairingRequested = false;
+let pairingRetryTimer = null;
+
 function scheduleStart() {
   setTimeout(() => {
     start().catch((e) => {
@@ -40,7 +49,6 @@ function scheduleStart() {
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState(paths.SESSION_DIR);
-  let pairingRequested = false; // dichiarata subito: prima veniva usata prima della sua inizializzazione
   const opts = {
     auth: state,
     logger: pino({ level: 'silent' }),
@@ -65,12 +73,21 @@ async function start() {
   s.ev.on('connection.update', async (u) => {
     const { connection, lastDisconnect, qr } = u;
 
-    // Pairing code al posto del QR (si richiede quando il socket non e' ancora collegato)
+    // Pairing code al posto del QR (si richiede quando il socket non e' ancora collegato).
+    // Non si richiede un codice nuovo ad ogni riconnessione: solo la prima volta, poi si
+    // aspetta che l'utente lo inserisca su WhatsApp (vedi PAIRING_RETRY_MS sopra).
     if (!s.authState.creds.registered && !pairingRequested) {
       pairingRequested = true;
       try {
         const code = await s.requestPairingCode(config.botNumber);
-        log('CODICE PAIRING: ' + code);
+        log('CODICE PAIRING: ' + code + ' (hai ' + (PAIRING_RETRY_MS / 1000) + 's per inserirlo su WhatsApp)');
+        clearTimeout(pairingRetryTimer);
+        pairingRetryTimer = setTimeout(() => {
+          if (!s.authState.creds.registered) {
+            pairingRequested = false; // il codice e' scaduto: alla prossima riconnessione ne verra' chiesto uno nuovo
+            log("⌛ Codice pairing scaduto senza essere usato, ne verra' generato uno nuovo");
+          }
+        }, PAIRING_RETRY_MS);
       } catch (e) {
         pairingRequested = false;
         log('⚠️ Richiesta pairing code fallita: ' + errText(e));
@@ -78,6 +95,7 @@ async function start() {
     }
 
     if (connection === 'open') {
+      clearTimeout(pairingRetryTimer);
       log('Epclise Anti-nuke  collegato tutto sotto controllo');
       log('✅ CONNESSO a WhatsApp come +' + num(s.user && s.user.id));
       if (s.user) {
