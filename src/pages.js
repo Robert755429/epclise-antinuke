@@ -60,6 +60,7 @@ function loginPage(code) {
 ${msg}
 <label for="number">Numero WhatsApp (con prefisso, senza +)</label>
 <input id="number" name="number" type="tel" inputmode="numeric" placeholder="393331234567" autocomplete="username" required>
+<p class="msg" id="numhint" style="display:none"></p>
 <label for="password">Password</label>
 <input id="password" name="password" type="password" autocomplete="current-password" required>
 <label class="chk-row">
@@ -71,10 +72,65 @@ ${msg}
   <span>Accetto i <a href="/terms" target="_blank">Termini e Condizioni d'uso</a> e l'<a href="/cookies" target="_blank">Informativa Cookie</a></span>
 </label>
 <div class="two">
-  <button class="b-start" type="submit" formaction="/login">ACCEDI</button>
-  <button class="b-restart" type="submit" formaction="/signup">REGISTRATI</button>
+  <button class="b-start" type="submit" formaction="/login" id="btn-login">ACCEDI</button>
+  <button class="b-restart" type="submit" formaction="/signup" id="btn-signup">REGISTRATI</button>
 </div>
-</form></div>${FOOTER_HTML}</body></html>`;
+</form></div>${FOOTER_HTML}
+<script>
+(function(){
+  var input = document.getElementById('number');
+  var hint = document.getElementById('numhint');
+  var btnLogin = document.getElementById('btn-login');
+  var btnSignup = document.getElementById('btn-signup');
+  var timer = null;
+  var lastChecked = '';
+
+  function resetHint(){
+    hint.style.display = 'none';
+    hint.className = 'msg';
+    btnLogin.classList.remove('b-suggested');
+    btnSignup.classList.remove('b-suggested');
+  }
+
+  function showHint(text, kind){
+    hint.textContent = text;
+    hint.className = 'msg' + (kind === 'warn' ? ' msg-warn' : ' msg-ok');
+    hint.style.display = 'block';
+  }
+
+  function check(number){
+    fetch('/api/check-number?number=' + encodeURIComponent(number))
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (number !== input.value.replace(/\\D/g, '')) return; // l'utente ha gia' cambiato il numero
+        if (!j || !j.ok || !j.valid) { resetHint(); return; }
+        if (j.exists) {
+          showHint('Numero gia\\' registrato: hai gia\\' un account, premi ACCEDI.', 'warn');
+          btnLogin.classList.add('b-suggested');
+          btnSignup.classList.remove('b-suggested');
+        } else {
+          showHint('Numero non ancora registrato: premi REGISTRATI per creare l\\'account.', 'ok');
+          btnSignup.classList.add('b-suggested');
+          btnLogin.classList.remove('b-suggested');
+        }
+      })
+      .catch(function(){});
+  }
+
+  input.addEventListener('input', function(){
+    var digits = input.value.replace(/\\D/g, '');
+    resetHint();
+    clearTimeout(timer);
+    if (digits.length < 8) return;
+    timer = setTimeout(function(){
+      if (digits === lastChecked) return;
+      lastChecked = digits;
+      check(digits);
+    }, 500);
+  });
+})();
+</script>
+</body></html>`;
 }
 
 function panelPage(number) {
