@@ -88,6 +88,21 @@ function failAttempt(ip) {
   else a.count++;
 }
 
+// Limite separato e piu' largo per il controllo "numero gia' registrato?" mentre si scrive:
+// non deve consumare i tentativi di login veri, ma va comunque rallentato per evitare
+// che qualcuno lo usi per enumerare numeri in massa.
+const checkAttempts = new Map();
+function tooManyChecks(ip) {
+  const a = checkAttempts.get(ip);
+  return !!a && Date.now() <= a.reset && a.count >= 30;
+}
+function checkAttempt(ip) {
+  const now = Date.now();
+  const a = checkAttempts.get(ip);
+  if (!a || now > a.reset) checkAttempts.set(ip, { count: 1, reset: now + 10 * 60 * 1000 });
+  else a.count++;
+}
+
 function auth(req, res, next) {
   const n = getSession(req);
   if (!n) return res.status(401).type('text/plain').send('Non autorizzato');
@@ -96,5 +111,6 @@ function auth(req, res, next) {
 }
 
 module.exports = {
-  SESSION_MS, SESSION_SHORT_MS, SESSION_REMEMBER_MS, makeToken, getSession, setCookie, tooManyAttempts, failAttempt, auth
+  SESSION_MS, SESSION_SHORT_MS, SESSION_REMEMBER_MS, makeToken, getSession, setCookie,
+  tooManyAttempts, failAttempt, tooManyChecks, checkAttempt, auth
 };
