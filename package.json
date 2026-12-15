@@ -1,0 +1,18 @@
+{
+  "name": "epclise-anti-nuke-panel",
+  "version": "1.0.0",
+  "description": "Epclise Anti-Nuke Panel - bot WhatsApp anti-nuke con pannello web",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "express": "^4.19.2",
+    "pino": "^9.5.0"
+  }
+}
